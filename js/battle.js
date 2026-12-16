@@ -1,6 +1,6 @@
 // Battle screen: plays back the engine's events with far too much enthusiasm.
 (() => {
-const { CARDS, FOES, ACTS, HABITS, STATUS, KEY, TOYS } = DATA, { Battle, cost, ZOOM_MAX } = ENGINE;
+const { CARDS, FOES, ACTS, HABITS, STATUS, KEY, TOYS, TURN_SECONDS } = DATA, { Battle, cost, ZOOM_MAX } = ENGINE;
 const { $, $$, el, wait, calm, spr, cardEl, cardText, burst, confetti, pop, mid, half } = UI, S = (...a) => AUDIO.fx(...a);
 const GROUND = { yard: '#7fd457', beach: '#ffe6a8', castle: '#cdb9e6' }, SKY = { yard: '#5cbcf2', beach: '#38b6ee', castle: '#7a63d8' };
 const RAIN = ['#ff6f6f', '#ff9a4d', '#ffc94d', '#e8e85c', '#8fe06a', '#5fd9c9', '#5cb8f5', '#b48cf0'];
@@ -13,13 +13,14 @@ function start(run, ids, kind, onEnd) {
   const root = el(`<section class="battle" aria-label="Battle"><div id="arena"><div class="bg"></div>
     <div class="side herobox"><div class="actor hero"><div class="body">${spr('h_' + run.hero, 'idle')}<div class="pups"></div></div>${bar()}<div class="sts"></div></div></div>
     <div class="side foes">${g.foes.map(f => `<div class="actor foe" data-i="${f.i}"><div class="intent"></div><div class="body">${spr('f_' + f.id, 'idle flip')}</div>${bar()}<div class="sts"></div></div>`).join('')}</div></div>
-    <div id="strip"><div class="orb" id="treats" data-tip="Treats|${KEY.Treat}">${spr('treat')}<span></span></div><button class="icon" id="dp" aria-label="Draw pile">${spr('draw')}<small></small></button>
+    <div id="strip"><div id="clock" data-tip="Turn timer|You get ${TURN_SECONDS} seconds each turn. When the sand runs out, your turn ends by itself. It waits while you take a break."><i></i></div><div class="orb" id="treats" data-tip="Treats|${KEY.Treat}">${spr('treat')}<span></span></div><button class="icon" id="dp" aria-label="Draw pile">${spr('draw')}<small></small></button>
       <div class="zb" data-tip="Zoomies|Every card you play adds 1 Zoom. At 8 you get the ZOOMIES: boop everyone for 8, get 1 Treat and draw 1 card."><span>Zoomies</span>${spr('zoom')}<div class="cells">${'<i></i>'.repeat(ZOOM_MAX)}</div></div>
-      <button class="icon" id="xp" aria-label="Discard pile">${spr('disc')}<small></small></button><button class="btn" id="end">End turn</button></div><div id="hand"></div></section>`);
+      <button class="icon" id="xp" aria-label="Discard pile">${spr('disc')}<small></small></button><button class="btn" id="end">End turn<small hidden aria-hidden="true">${spr('clock')}<span></span></small></button></div><div id="hand"></div></section>`);
   $('#screen').replaceChildren(root);
-  V = { g, run, kind, act, root, onEnd, hand: [], els: new Map(), sel: null, tgt: 0, busy: true, q: [], live: false, mv: {}, combo: 0, pups: 0,
+  V = { g, run, kind, act, root, onEnd, hand: [], els: new Map(), sel: null, tgt: 0, busy: true, q: [], live: false, mv: {}, combo: 0, pups: 0, left: null, shown: 0,
     arena: $('#arena'), handEl: $('#hand'), hero: $('.hero'), foes: $$('.foe') };
-  $('#end').onclick = endTurn;
+  $('#end').onclick = () => endTurn();
+  requestAnimationFrame(clockLoop(V));
   $('#dp').onclick = () => UI.showCards('Draw pile', V.g.drawPile, { note: 'In no particular order. No peeking.' });
   $('#xp').onclick = () => UI.showCards('Discard pile', V.g.disc, { note: 'These get shuffled back in when the draw pile runs out.' });
   V.foes.forEach(f => f.addEventListener('click', () => tapFoe(+f.dataset.i)));
@@ -99,7 +100,7 @@ function grab(e, c) {
   const foeAt = (x, y) => { let b = -1, bd = 1e9; V.foes.forEach((f, i) => { if (V.g.foes[i].pep <= 0) return; const r = $('.body', f).getBoundingClientRect(); const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy); if (d < bd) { bd = d; b = i; } }); return y < V.handEl.getBoundingClientRect().top - 20 && (bd < 120 || V.g.foesUp().length === 1) ? b : -1; };
   e.addEventListener('pointerdown', ev => { if (V.busy || ev.button) return; id = ev.pointerId; try { e.setPointerCapture(id); } catch (x) {} sx = ev.clientX; sy = ev.clientY; drag = false; hold = ev.pointerType !== 'mouse' && setTimeout(() => { if (!drag && id != null) { id = null; UI.bigCard(c); } }, 480); });
   e.addEventListener('pointermove', ev => {
-    if (id !== ev.pointerId) return; const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (id !== ev.pointerId || V.busy) return; const dx = ev.clientX - sx, dy = ev.clientY - sy;
     if (!drag) { if (Math.hypot(dx, dy) < 9) return; clearTimeout(hold); if (!V.g.can(c)) { nope(e); id = null; return; } drag = true; UI.hideTip(); if (V.sel) select(null); e.classList.add('drag'); S('hover'); }
     e.style.transform = `translate(calc(var(--tx) + ${dx}px),calc(var(--ty) + ${dy}px)) scale(1.1)`;
     if (CARDS[c.id].target) aim(foeAt(ev.clientX, ev.clientY)); else V.arena.classList.toggle('playzone', ev.clientY < V.handEl.getBoundingClientRect().top - 20);
@@ -136,7 +137,36 @@ function play(c, i) {
   if (r) { const f = cardEl(c, null, 'div'); f.classList.add('played'); f.style.cssText += `;--k:${V.k}px;left:${r.left}px;top:${r.top}px`; document.body.append(f); setTimeout(() => f.remove(), 500); }
   if (V.g.over) V.busy = true; hand(); counts(); enqueue(ev);
 }
-function endTurn() { if (V.busy) return; V.busy = true; select(null); S('click'); enqueue([...V.g.endTurn(), { t: 'ready' }]); }
+function endTurn(auto) { if (V.busy) return; V.busy = true; V.left = null; clockDraw(); select(null); if (!auto) S('click'); enqueue([...V.g.endTurn(), { t: 'ready' }]); }
+
+// --- turn clock: counts real time, but only while it is your move, nothing is animating and the page is in view
+let away = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; });
+function clockLoop(v) {
+  let last = performance.now();
+  const f = () => {
+    if (V !== v || !v.root.isConnected) return; // battle over: the loop just stops
+    requestAnimationFrame(f); const now = performance.now(); let dt = now - last; last = now;
+    if (away || dt > 3000) { away = false; dt = 0; } // time spent in another tab, or asleep, doesn't count
+    if (v.left == null || v.busy || v.live || (UI.modalOpen() && !UI.peeking())) return;
+    v.left = Math.max(0, v.left - dt); const s = Math.ceil(v.left / 1000);
+    if (s !== v.shown) { v.shown = s; if (s && s <= 5) S('tick', s); }
+    clockDraw(); if (!v.left) timeUp();
+  };
+  return f;
+}
+function clockStart() { V.left = TURN_SECONDS * 1000; V.shown = TURN_SECONDS; clockDraw(); }
+function clockDraw() {
+  const c = $('#clock', V.root), b = $('#end small', V.root), on = V.left != null, f = on ? V.left / (TURN_SECONDS * 1000) : 0, s = Math.ceil(V.left / 1000);
+  const w = Math.ceil(f * 60) / 60 * 100 + '%'; if (c.firstChild.style.width !== w) c.firstChild.style.width = w; // 60 chunky steps
+  c.className = !on ? 'off' : f > .5 ? '' : f > .2 ? 'mid' : 'low';
+  b.hidden = !on; if (on && b.lastChild.textContent !== String(s)) b.lastChild.textContent = s; $('#end', V.root).classList.toggle('hurry', on && s <= 5);
+}
+function timeUp() {
+  V.left = null; UI.hideTip(); if (UI.modalOpen()) UI.closeModal(true);
+  $$('#hand .card.drag').forEach(e => { e.classList.remove('drag'); e.style.transform = ''; }); V.arena.classList.remove('playzone'); aim(-1);
+  banner('Time’s up!'); S('timeup'); endTurn(true);
+}
 
 // --- playback
 function enqueue(ev) { V.q.push(...ev); if (!V.live) pump(V); }
@@ -155,7 +185,7 @@ const foeName = i => V.g.foes[i].id;
 
 const DO = {
   pause: e => e.ms,
-  ready() { if (V.g.over) return; V.busy = false; hand(); counts(); intents(); },
+  ready() { if (V.g.over) return; V.busy = false; hand(); counts(); intents(); clockStart(); },
   turn(e) { show(V.hero, e.p); counts(e.treats); if (e.n > 1) S('turn'); V.combo = 0; return 120; },
   draw(e) { V.hand.push(...e.got.filter(c => V.g.hand.includes(c) || V.busy)); hand(); counts(); e.got.forEach((c, i) => setTimeout(() => S('deal'), i * 45)); return V.busy ? 140 : 40; },
   discard() { V.hand = []; hand(); S('card'); return 160; },

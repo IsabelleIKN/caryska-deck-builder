@@ -63,6 +63,8 @@ const FX = {
   up: () => arp(['G5', 'B5', 'D6', 'G6', 'B6'], .05, { type: 'triangle', vol: .22, dur: .2 }),
   toy: () => { FX.squeak(1.1); arp(['E6', 'A6'], .08, { at: .2, vol: .1 }); },
   turn: () => arp(['E5', 'A5'], .07, { vol: .1 }),
+  tick: (n = 5) => { noise(.03, { vol: .32, f0: n <= 3 ? 2600 : 1900, q: 6 }); tone([[0, n <= 3 ? 1250 : 980]], .04, { type: 'sine', vol: .14 }); },
+  timeup: () => { arp(['E6', 'C6', 'E6', 'C6'], .2, { type: 'triangle', vol: .26, dur: .17 }); bork(1.15, .85, .9); },
   chest: () => { noise(.2, { vol: .2, f0: 300, f1: 900 }); arp(['C5', 'F5', 'A5', 'C6', 'F6'], .08, { at: .12, vol: .16, dur: .25 }); },
   win: () => { arp(['G4', 'C5', 'E5', 'G5'], .09, { vol: .18, dur: .2 }); arp(['E5', 'G5', 'C6'], 0, { at: .4, vol: .13, dur: .6 }); bork(1.1, .62); bork(1.2, .8); },
   champion: () => { ['C5 E5 G5', 'C5 E5 G5', 'C5 E5 G5', 'F5 A5 C6', 'G5 B5 D6', 'C6 E6 G6'].forEach((c, i) => c.split(' ').forEach(n => tone([[0, hz(n)]], i === 5 ? 1.2 : .16, { vol: .1, at: [0, .15, .3, .48, .72, .96][i] }))); for (let i = 0; i < 4; i++) bork(.9 + i * .15, 1.3 + i * .17); },

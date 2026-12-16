@@ -66,11 +66,11 @@ const modal = $('#modal'); let onClose = null;
 function openModal(title, body, o = {}) {
   hideTip(); modal.innerHTML = ''; const b = el(`<div class="box" role="dialog" aria-modal="true" aria-label="${title}"><div class="hd"><h2>${title}</h2>${o.locked ? '' : '<button class="btn alt" data-x>Close</button>'}</div><div class="bd"></div></div>`);
   typeof body === 'string' ? $('.bd', b).innerHTML = body : $('.bd', b).append(body);
-  modal.append(b); modal.hidden = false; onClose = o.close || null;
+  modal.append(b); modal.hidden = false; modal.classList.toggle('peek', !!o.peek); onClose = o.close || null;
   const x = $('[data-x]', b); if (x) x.onclick = () => { AUDIO.fx('click'); closeModal(); };
   (x || $('button', b))?.focus({ preventScroll: true });
 }
-function closeModal() { modal.hidden = true; modal.innerHTML = ''; hideTip(); const f = onClose; onClose = null; f && f(); }
+function closeModal(quiet) { modal.hidden = true; modal.innerHTML = ''; hideTip(); const f = onClose; onClose = null; if (f && quiet !== true) f(); }
 modal.addEventListener('pointerdown', e => { if (e.target === modal && $('[data-x]', modal)) closeModal(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden && $('[data-x]', modal)) { e.stopImmediatePropagation(); closeModal(); } });
 
@@ -80,7 +80,7 @@ function showCards(title, cards, o = {}) {
   for (const c of l) { const e = cardEl(c); e.onclick = () => o.pick ? o.pick(c) : bigCard(c, () => showCards(title, cards, o)); w.append(e); }
   if (!l.length) w.innerHTML = '<p>Nothing in here right now.</p>';
   const box = el('<div></div>'); if (o.note) box.append(el(`<p style="text-align:center;margin-bottom:14px">${o.note}</p>`)); box.append(w);
-  openModal(title, box, o);
+  openModal(title, box, { ...o, peek: true });
 }
 // one card, large, with its keywords and what upgrading does
 function bigCard(c, back) {
@@ -88,7 +88,7 @@ function bigCard(c, back) {
   r.append(cardEl(c, null, 'div')); const d = CARDS[c.id];
   if (!c.up && d.type !== 'junk') { const u = el('<div class="slot"></div>'); u.append(cardEl({ ...c, up: true }, null, 'div')); r.append(u); }
   const k = keysOf(c); w.append(el(`<div class="keys">${k.map(x => `<div><b>${x}</b> ${KEY[x]}</div>`).join('') || 'No tricks, just vibes.'}</div>`));
-  openModal(d.name + (c.up ? '+' : d.type === 'junk' ? '' : ' and its upgrade'), w, { close: back });
+  openModal(d.name + (c.up ? '+' : d.type === 'junk' ? '' : ' and its upgrade'), w, { close: back, peek: true });
 }
 
 // --- particles, drawn on one canvas at chunky resolution
@@ -127,5 +127,5 @@ const bones = n => `<span class="price">${spr('bone', '', '--s:1.5px')}${n}</spa
 // buttons click, everything wakes the audio up
 for (const t of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(t, () => AUDIO.boot(), true);
 
-Object.assign(globalThis, { UI: { $, $$, el, wait, calm, spr, store, cardEl, cardText, keyList, showTip, hideTip, openModal, closeModal, showCards, bigCard, burst, confetti, clearFx, pop, mid, wipe, toyBtn, half, bones, modalOpen: () => !modal.hidden } });
+Object.assign(globalThis, { UI: { $, $$, el, wait, calm, spr, store, cardEl, cardText, keyList, showTip, hideTip, openModal, closeModal, showCards, bigCard, burst, confetti, clearFx, pop, mid, wipe, toyBtn, half, bones, modalOpen: () => !modal.hidden, peeking: () => !modal.hidden && modal.classList.contains('peek') } });
 })();

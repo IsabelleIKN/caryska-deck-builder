@@ -175,6 +175,15 @@ def _(p): p.paint(p.poly((7.5, 14), (13, 8), (10, 8), (10, 2), (5, 2), (5, 8), (
 def _(p): p.paint(p.ell(7, 9, 5, 3.4) | p.ell(11, 5, 2) | p.ell(3, 5, 1.6), WOOD)
 @ico('i_heal')
 def _(p): p.paint(p.rrect(5, 2, 10, 13, 1) | p.rrect(2, 5, 13, 10, 1), ('#ffd0d8', '#ff7a92', '#d24a66'))
+@ico('clock')
+def _(p):
+    """Sand timer for the turn clock."""
+    p.put(p.poly((4, 3), (11, 3), (11, 4), (8, 7), (8, 8), (11, 11), (11, 12), (4, 12), (4, 11), (7, 8), (7, 7), (4, 4)), '#dff4ff')
+    p.put(p.poly((5, 4), (10, 4), (7.5, 6.5)), GOLD[1]); p.put(p.rect(7, 7, 8, 10), GOLD[1])
+    p.paint(p.poly((7.5, 9), (11, 12), (4, 12)), GOLD)
+    p.put(p.rect(5, 5, 5, 5) | p.rect(5, 10, 5, 10), '#ffffff')
+    p.paint(p.rect(3, 3, 3, 12) | p.rect(12, 3, 12, 12), WOOD)
+    p.paint(p.rrect(1, 1, 14, 2, 1) | p.rrect(1, 13, 14, 14, 1), WOOD)
 @ico('lock')
 def _(p): p.put(p.ell(7.5, 6, 3.4, 4) & ~p.ell(7.5, 6, 1.4, 2.2), '#c3cede'); p.paint(p.rrect(3, 7, 12, 13, 1), GOLD); p.put(p.rect(7, 9, 8, 11), INK)
 @ico('star')

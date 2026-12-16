@@ -196,5 +196,8 @@ const UPGRADES = [
   { id: 'toybox', n: 'Toy Box', d: 'Start with a random toy.', i: 't_duck', cost: [90] },
 ];
 
-Object.assign(globalThis, { DATA: { KEY, CARDS, HABITS, STATUS, HEROES, TOYS, FOES, ACTS, EVENTS, UPGRADES } });
+// Seconds you get each turn before it ends by itself.
+const TURN_SECONDS = 30;
+
+Object.assign(globalThis, { DATA: { TURN_SECONDS, KEY, CARDS, HABITS, STATUS, HEROES, TOYS, FOES, ACTS, EVENTS, UPGRADES } });
 })();

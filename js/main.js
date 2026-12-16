@@ -48,6 +48,7 @@ function how() {
     <div>${spr('a_boop', '', '--s:.9px')}<p>Tire out every rival corgi. At 0 Pep they fall asleep and you win. Nobody gets hurt, everybody gets a nap.</p></div>
     <div>${spr('treat')}<p>Cards cost <b>Treats</b>. You get 3 each turn. Drag a card onto a rival, or tap it and then tap who it is for.</p></div>
     <div>${spr('i_boop')}<p>The bubble above a rival shows what they will do next. Use <b>Fluff</b> to soak up boops.</p></div>
+    <div>${spr('clock')}<p>You get <b>${DATA.TURN_SECONDS} seconds</b> each turn. When the sand runs out, your turn ends by itself.</p></div>
     <div>${spr('zoom')}<p>Every card you play fills the <b>Zoomies</b> bar. Fill it up and something great happens.</p></div>
     <div>${spr('draw')}<p>After each battle, add a card to your deck. A small, clever deck beats a big messy one.</p></div>
     <div>${spr('paw')}<p>When a trip ends you earn <b>paws</b>. Spend them in the Doghouse so the next trip goes better.</p></div>

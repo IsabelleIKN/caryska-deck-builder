@@ -17,6 +17,7 @@ The pixel font loads from Google Fonts. Offline, the game falls back to a plain 
 ## How it works
 
 - Play cards to boop rivals until they run out of Pep and fall asleep.
+- You get 30 seconds each turn. When the sand runs out, your turn ends by itself. The clock waits while cards animate, while the break menu is open and while the page is in the background.
 - Every card you play fills the Zoomies bar. At 8, you get the ZOOMIES.
 - Pick your path through three places, each with a boss: the Backyard, Barkside Beach and Corgi Castle.
 - When a trip ends, spend the paws you earned in the Doghouse. That unlocks two more corgis and permanent upgrades.
@@ -51,5 +52,7 @@ Check balance after changing cards or rivals. The numbers are trips per corgi an
 ```bash
 node tools/simulate.js 400 0
 ```
+
+To change how long a turn lasts, edit `TURN_SECONDS` in `js/data.js`.
 
 To add a card, add an entry to `CARDS` in `js/data.js` and a drawing with the same name in `tools/art/cards.py`.
